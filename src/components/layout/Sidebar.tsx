@@ -1,39 +1,20 @@
-/**
- * CLOUD X — Master Sidebar Navigation
- * TradeZella-styled collapsible professional 10-view trading terminal sidebar
- */
-
 import React from 'react';
 import {
   LayoutDashboard,
+  Sunrise,
   BookOpen,
-  LineChart,
-  Award,
-  ShieldCheck,
-  Compass,
-  Briefcase,
-  Bot,
-  FileSpreadsheet,
-  Settings,
+  ListChecks,
+  CalendarDays,
+  Scale,
+  Trophy,
+  Archive,
   ChevronLeft,
   ChevronRight,
-  TrendingUp,
-  Radio
+  Lock,
 } from 'lucide-react';
+import { NavTab } from '../../types/trading.ts';
 import { Logo } from '../common/Logo.tsx';
-
-export type NavTab =
-  | 'dashboard'
-  | 'journal'
-  | 'analytics'
-  | 'grading'
-  | 'consistency'
-  | 'strategies'
-  | 'accounts'
-  | 'ai'
-  | 'reports'
-  | 'settings'
-  | 'market';
+import { useTradingStore } from '../../context/TradingStoreContext.tsx';
 
 interface SidebarProps {
   activeTab: NavTab;
@@ -42,100 +23,86 @@ interface SidebarProps {
   setCollapsed: (c: boolean) => void;
 }
 
+const NAV_ITEMS: { id: NavTab; label: string; icon: React.ElementType }[] = [
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'session', label: 'Start My Day', icon: Sunrise },
+  { id: 'playbooks', label: 'ICC Playbooks', icon: BookOpen },
+  { id: 'checklist', label: 'Strict Rules & Tags', icon: ListChecks },
+  { id: 'journal', label: 'Journal & Calendar', icon: CalendarDays },
+  { id: 'grading', label: 'Grading & Leaks', icon: Scale },
+  { id: 'challenges', label: 'Prop Challenges', icon: Trophy },
+  { id: 'backup', label: 'Reports & Backup', icon: Archive },
+];
+
 export const Sidebar: React.FC<SidebarProps> = ({
   activeTab,
   setActiveTab,
   collapsed,
-  setCollapsed
+  setCollapsed,
 }) => {
-  const navItems: { id: NavTab; label: string; icon: React.ElementType; badge?: string }[] = [
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'journal', label: 'Trade Journal', icon: BookOpen },
-    { id: 'analytics', label: 'Analytics', icon: LineChart },
-    { id: 'grading', label: 'Trade Grading', icon: Award },
-    { id: 'consistency', label: 'Consistency', icon: ShieldCheck },
-    { id: 'strategies', label: 'Strategies & Rulebook', icon: Compass },
-    { id: 'accounts', label: 'Professional Accounts', icon: Briefcase },
-    { id: 'market', label: 'Live Market Intel', icon: Radio, badge: 'LIVE' },
-    { id: 'ai', label: 'Cloud AI', icon: Bot, badge: 'PRO' },
-    { id: 'reports', label: 'Reports', icon: FileSpreadsheet },
-    { id: 'settings', label: 'Settings', icon: Settings }
-  ];
+  const { isTradeLoggingLocked } = useTradingStore();
 
   return (
     <aside
-      className={`relative flex flex-col shrink-0 border-r border-slate-200 dark:border-[#1C2638] bg-white dark:bg-[#090D14] transition-all duration-300 z-30 select-none ${
-        collapsed ? 'w-20' : 'w-64'
+      className={`flex flex-col shrink-0 border-r border-[#1E293B] bg-[#090D16] transition-all duration-200 select-none ${
+        collapsed ? 'w-[72px]' : 'w-64'
       }`}
     >
-      {/* Brand Header */}
-      <div className="h-16 flex items-center justify-between px-4 border-b border-slate-200 dark:border-[#1C2638]">
-        {collapsed ? (
-          <div className="mx-auto cursor-pointer" onClick={() => setActiveTab('dashboard')}>
-            <Logo variant="icon" size="md" />
-          </div>
-        ) : (
-          <div className="cursor-pointer" onClick={() => setActiveTab('dashboard')}>
-            <Logo variant="compact" size="md" />
-          </div>
-        )}
+      <div className="h-16 flex items-center justify-between px-4 border-b border-[#1E293B]">
+        <button
+          type="button"
+          onClick={() => setActiveTab('dashboard')}
+          className="text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0EA5E9] rounded-lg"
+        >
+          <Logo compact={collapsed} />
+        </button>
 
         <button
+          type="button"
           onClick={() => setCollapsed(!collapsed)}
-          className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#131926] transition-colors"
-          title={collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
+          className="p-1.5 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-[#111827] transition-colors"
+          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
           {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
         </button>
       </div>
 
-      {/* Nav Items List */}
-      <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-1">
-        {navItems.map(item => {
+      <nav className="flex-1 overflow-y-auto py-4 px-2.5 space-y-1">
+        {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
+          const showLockHint = item.id === 'session' && isTradeLoggingLocked;
           return (
             <button
               key={item.id}
+              type="button"
               onClick={() => setActiveTab(item.id)}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-all duration-150 ${
-                isActive
-                  ? 'bg-[#00B2FE]/10 text-[#00B2FE] dark:bg-[#00B2FE]/15 dark:text-[#00B2FE] border border-[#00B2FE]/30 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 dark:text-[#94A3B8] dark:hover:text-[#F8FAFC] dark:hover:bg-[#131926] border border-transparent'
-              }`}
               title={collapsed ? item.label : undefined}
+              className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
+                isActive
+                  ? 'bg-[#111827] text-[#38BDF8] border border-[#1E293B]'
+                  : 'text-slate-400 hover:text-slate-100 hover:bg-[#111827]/60 border border-transparent'
+              }`}
             >
-              <div
-                className={`flex items-center justify-center shrink-0 ${
-                  isActive ? 'text-[#00B2FE]' : 'text-slate-400 dark:text-slate-500'
-                }`}
-              >
-                <Icon size={18} />
+              <div className="flex items-center gap-3 min-w-0">
+                <Icon
+                  size={17}
+                  className={isActive ? 'text-[#38BDF8] shrink-0' : 'text-slate-500 shrink-0'}
+                />
+                {!collapsed && <span className="truncate">{item.label}</span>}
               </div>
-
-              {!collapsed && (
-                <div className="flex-1 flex items-center justify-between text-left truncate">
-                  <span className="truncate">{item.label}</span>
-                  {item.badge && (
-                    <span className="ml-2 text-[10px] font-mono font-bold tracking-wider px-1.5 py-0.5 rounded-md bg-[#00B2FE]/15 text-[#00B2FE] border border-[#00B2FE]/30">
-                      {item.badge}
-                    </span>
-                  )}
-                </div>
+              {!collapsed && showLockHint && (
+                <Lock size={13} className="text-amber-400 shrink-0" aria-label="Session locked" />
               )}
             </button>
           );
         })}
       </nav>
 
-      {/* Footer System Status / Tagline */}
       {!collapsed && (
-        <div className="p-4 border-t border-slate-200 dark:border-[#1C2638] bg-slate-50/50 dark:bg-[#0F141F]/60">
-          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-[#94A3B8]">
-            <TrendingUp size={14} className="text-[#00B2FE]" />
-            <span className="font-mono text-[11px] font-semibold text-slate-700 dark:text-slate-300">5 Canonical Markets</span>
-          </div>
-          <div className="text-[10px] text-slate-400 dark:text-slate-500 mt-1 font-mono">
+        <div className="p-4 border-t border-[#1E293B] text-xs text-slate-500">
+          <div className="font-medium text-slate-400">Offline Local Workspace</div>
+          <div className="mt-1 font-mono text-[11px] text-slate-500">
             US100 · US30 · GBPUSD · GBPJPY · XAUUSD
           </div>
         </div>

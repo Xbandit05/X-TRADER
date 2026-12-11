@@ -4,39 +4,35 @@
 
 @layer base {
   :root {
-    --bg-primary: #F8FAFC;
-    --bg-secondary: #F1F5F9;
-    --bg-card: #FFFFFF;
-    --bg-hover: #E2E8F0;
-    --border-subtle: #E2E8F0;
-    --border-card: #CBD5E1;
+    --bg-canvas: #F8FAFC;
+    --bg-surface: #FFFFFF;
+    --bg-elevated: #F1F5F9;
+    --border-hairline: #E2E8F0;
     --text-primary: #0F172A;
     --text-secondary: #475569;
-    --text-muted: #64748B;
-    --accent-primary: #00B2FE;
-    --accent-emerald: #10B981;
-    --accent-loss: #EF4444;
+    --accent-cyan: #0EA5E9;
+    --accent-sky: #38BDF8;
+    --semantic-win: #10B981;
+    --semantic-loss: #EF4444;
   }
 
   .dark {
-    --bg-primary: #090D14;
-    --bg-secondary: #0F141F;
-    --bg-card: #131926;
-    --bg-hover: #1A2332;
-    --border-subtle: #1C2638;
-    --border-card: #222E42;
+    --bg-canvas: #090D16;
+    --bg-surface: #111827;
+    --bg-elevated: #161F30;
+    --border-hairline: #1E293B;
     --text-primary: #F8FAFC;
     --text-secondary: #94A3B8;
-    --text-muted: #64748B;
-    --accent-primary: #00B2FE;
-    --accent-emerald: #10B981;
-    --accent-loss: #EF4444;
+    --accent-cyan: #0EA5E9;
+    --accent-sky: #38BDF8;
+    --semantic-win: #10B981;
+    --semantic-loss: #EF4444;
   }
 
   body {
-    background-color: var(--bg-primary);
+    background-color: var(--bg-canvas);
     color: var(--text-primary);
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     min-height: 100vh;
     overflow-x: hidden;
   }
@@ -47,7 +43,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Custom scrollbars for trading terminal look */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -58,10 +53,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.25);
+  background: rgba(148, 163, 184, 0.2);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.4);
+  background: rgba(148, 163, 184, 0.35);
 }

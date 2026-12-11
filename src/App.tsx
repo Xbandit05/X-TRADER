@@ -1,92 +1,59 @@
-/**
- * BANDITRADES — Master Application Shell
- * TRADE SMART. MOVE WITH PRECISION.
- */
-
-import React, { useState, useEffect } from 'react';
-import { ThemeProvider } from './context/ThemeContext.tsx';
-import { AuthProvider, useAuth } from './context/AuthContext.tsx';
-import { Sidebar, NavTab } from './components/layout/Sidebar.tsx';
+import React, { useState } from 'react';
+import { TradingStoreProvider, useTradingStore } from './context/TradingStoreContext.tsx';
+import { NavTab, TradeOutcome, TradeRecord } from './types/trading.ts';
+import { Sidebar } from './components/layout/Sidebar.tsx';
 import { Navbar } from './components/layout/Navbar.tsx';
-import { MainDashboard } from './components/dashboard/MainDashboard.tsx';
-import { TradeJournal } from './components/journal/TradeJournal.tsx';
-import { TradeGradingView } from './components/grading/TradeGradingView.tsx';
-import { AnalyticsView } from './components/analytics/AnalyticsView.tsx';
-import { ConsistencyView } from './components/consistency/ConsistencyView.tsx';
-import { StrategiesView } from './components/strategies/StrategiesView.tsx';
-import { AccountsView } from './components/accounts/AccountsView.tsx';
-import { MarketIntelligenceView } from './components/market/MarketIntelligenceView.tsx';
-import { BanditAiView } from './components/ai/BanditAiView.tsx';
-import { ReportsView } from './components/reports/ReportsView.tsx';
-import { SettingsView } from './components/settings/SettingsView.tsx';
-import { TradeModal } from './components/journal/TradeModal.tsx';
-import { CsvImportExportModal } from './components/csv/CsvImportExportModal.tsx';
-import { Trade, TradingStrategy } from './types/index.ts';
-import { api } from './services/api.ts';
+import { DashboardView } from './components/dashboard/DashboardView.tsx';
+import { DailySessionLockView } from './components/session/DailySessionLockView.tsx';
+import { PlaybooksView } from './components/playbooks/PlaybooksView.tsx';
+import { ChecklistConfiguratorView } from './components/checklist/ChecklistConfiguratorView.tsx';
+import { TradeJournalView } from './components/journal/TradeJournalView.tsx';
+import { GradingAuditView } from './components/grading/GradingAuditView.tsx';
+import { PropChallengesView } from './components/challenges/PropChallengesView.tsx';
+import { ReportsBackupView } from './components/backup/ReportsBackupView.tsx';
+import { TradeEntryModal } from './components/journal/TradeEntryModal.tsx';
+import { OfflineIndicator } from './components/pwa/PWAControls.tsx';
 
-function BanditAppContent() {
-  const { user, loading: authLoading, refreshAccounts } = useAuth();
-
+function CloudXShell() {
+  const { isTradeLoggingLocked } = useTradingStore();
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-
-  // Modals & Active Trades
   const [tradeModalOpen, setTradeModalOpen] = useState(false);
-  const [editingTrade, setEditingTrade] = useState<Trade | null>(null);
-  const [csvModalOpen, setCsvModalOpen] = useState(false);
-  const [selectedTradeForDetail, setSelectedTradeForDetail] = useState<Trade | null>(null);
+  const [editingTrade, setEditingTrade] = useState<TradeRecord | null>(null);
+  const [modalDefaultOutcome, setModalDefaultOutcome] = useState<TradeOutcome | undefined>(
+    undefined
+  );
+  const [modalDefaultPlaybookId, setModalDefaultPlaybookId] = useState<string | undefined>(
+    undefined
+  );
 
-  // Strategies list for Trade Modal dropdown
-  const [strategies, setStrategies] = useState<TradingStrategy[]>([]);
-
-  useEffect(() => {
-    const fetchStrats = async () => {
-      try {
-        const s = await api.getStrategies();
-        setStrategies(s);
-      } catch (err) {
-        console.error('Failed to load strategies for modal:', err);
-      }
-    };
-    fetchStrats();
-  }, []);
-
-  const handleOpenNewTrade = (tradeToEdit?: Trade) => {
-    setEditingTrade(tradeToEdit || null);
+  const handleOpenNewTrade = () => {
+    if (isTradeLoggingLocked) {
+      setActiveTab('session');
+      return;
+    }
+    setEditingTrade(null);
+    setModalDefaultOutcome(undefined);
+    setModalDefaultPlaybookId(undefined);
     setTradeModalOpen(true);
   };
 
-  const handleSaveTrade = async (tradeData: Partial<Trade>) => {
-    if (editingTrade) {
-      await api.updateTrade(editingTrade.id, tradeData);
-    } else {
-      await api.createTrade(tradeData);
-    }
-    await refreshAccounts();
-    setTradeModalOpen(false);
+  const handleLogMissedSetup = (playbookId: string) => {
     setEditingTrade(null);
+    setModalDefaultOutcome('MISSED');
+    setModalDefaultPlaybookId(playbookId);
+    setTradeModalOpen(true);
   };
 
-  const handleSelectTradeFromAnywhere = (trade: Trade) => {
-    setSelectedTradeForDetail(trade);
-    setActiveTab('journal');
-  };
-
-  const handleSelectTradeById = async (id: string) => {
-    try {
-      const trade = await api.getTrade(id);
-      if (trade) {
-        setSelectedTradeForDetail(trade);
-        setActiveTab('journal');
-      }
-    } catch (e) {
-      console.error('Failed to locate trade:', e);
-    }
+  const handleEditTrade = (trade: TradeRecord) => {
+    setEditingTrade(trade);
+    setModalDefaultOutcome(undefined);
+    setModalDefaultPlaybookId(undefined);
+    setTradeModalOpen(true);
   };
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-[#F8FAFC] dark:bg-[#090D14] text-slate-900 dark:text-[#F8FAFC]">
-      {/* 10-View Collapsible Sidebar */}
+    <div className="flex h-screen w-screen overflow-hidden bg-[#090D16] text-slate-100">
       <Sidebar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -94,91 +61,73 @@ function BanditAppContent() {
         setCollapsed={setSidebarCollapsed}
       />
 
-      {/* Main View Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        {/* Top Bar Navigation */}
         <Navbar
           activeTab={activeTab}
-          setActiveTab={setActiveTab}
-          onOpenTradeModal={() => handleOpenNewTrade()}
-          onOpenCsvModal={() => setCsvModalOpen(true)}
+          onLogTrade={handleOpenNewTrade}
+          onNavigate={setActiveTab}
         />
 
-        {/* Content Viewport */}
-        <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 bg-[#F1F5F9]/60 dark:bg-[#090D14]">
+        <main className="flex-1 overflow-y-auto p-5 md:p-6 lg:p-8 bg-[#090D16]">
           <div className="max-w-7xl mx-auto">
             {activeTab === 'dashboard' && (
-              <MainDashboard
-                onOpenTradeModal={() => handleOpenNewTrade()}
-                onNavigateTab={tab => setActiveTab(tab)}
-                onSelectTrade={handleSelectTradeFromAnywhere}
+              <DashboardView
+                onNavigate={setActiveTab}
+                onLogTrade={handleOpenNewTrade}
               />
             )}
+
+            {activeTab === 'session' && <DailySessionLockView />}
+
+            {activeTab === 'playbooks' && (
+              <PlaybooksView
+                onLogMissedSetup={handleLogMissedSetup}
+                onEditTrade={handleEditTrade}
+              />
+            )}
+
+            {activeTab === 'checklist' && <ChecklistConfiguratorView />}
 
             {activeTab === 'journal' && (
-              <TradeJournal
-                onOpenTradeModal={handleOpenNewTrade}
-                onOpenCsvModal={() => setCsvModalOpen(true)}
-                selectedTradeFromDash={selectedTradeForDetail}
+              <TradeJournalView
+                onOpenNewTrade={handleOpenNewTrade}
+                onEditTrade={handleEditTrade}
+                onNavigate={setActiveTab}
               />
             )}
 
-            {activeTab === 'analytics' && <AnalyticsView />}
+            {activeTab === 'grading' && <GradingAuditView />}
 
-            {activeTab === 'grading' && (
-              <TradeGradingView onSelectTrade={handleSelectTradeFromAnywhere} />
-            )}
+            {activeTab === 'challenges' && <PropChallengesView />}
 
-            {activeTab === 'consistency' && <ConsistencyView />}
-
-            {activeTab === 'strategies' && <StrategiesView />}
-
-            {activeTab === 'accounts' && <AccountsView />}
-
-            {activeTab === 'market' && <MarketIntelligenceView />}
-
-            {activeTab === 'ai' && (
-              <BanditAiView onSelectTradeId={handleSelectTradeById} />
-            )}
-
-            {activeTab === 'reports' && <ReportsView />}
-
-            {activeTab === 'settings' && <SettingsView />}
+            {activeTab === 'backup' && <ReportsBackupView />}
           </div>
         </main>
       </div>
 
-      {/* Global Trade Modal */}
-      <TradeModal
+      <TradeEntryModal
         isOpen={tradeModalOpen}
         onClose={() => {
           setTradeModalOpen(false);
           setEditingTrade(null);
+          setModalDefaultOutcome(undefined);
+          setModalDefaultPlaybookId(undefined);
         }}
-        onSave={handleSaveTrade}
         editTrade={editingTrade}
-        strategies={strategies}
+        defaultOutcome={modalDefaultOutcome}
+        defaultPlaybookId={modalDefaultPlaybookId}
+        onNavigate={setActiveTab}
       />
 
-      {/* Global CSV Import Modal */}
-      <CsvImportExportModal
-        isOpen={csvModalOpen}
-        onClose={() => setCsvModalOpen(false)}
-        onSuccess={() => {
-          refreshAccounts();
-          setActiveTab('journal');
-        }}
-      />
+      <OfflineIndicator />
     </div>
   );
 }
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <AuthProvider>
-        <BanditAppContent />
-      </AuthProvider>
-    </ThemeProvider>
+    <TradingStoreProvider>
+      <CloudXShell />
+    </TradingStoreProvider>
   );
 }
