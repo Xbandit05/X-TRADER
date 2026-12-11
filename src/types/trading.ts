@@ -12,15 +12,7 @@ export type TradeDirection = 'BUY' | 'SELL';
 export type TradeOutcome = 'WIN' | 'LOSS' | 'BE' | 'MISSED';
 export type TradeGradeLetter = 'A+' | 'A' | 'B' | 'C' | 'F - VIOLATION' | 'MISSED';
 
-export type NavTab =
-  | 'dashboard'
-  | 'session'
-  | 'playbooks'
-  | 'checklist'
-  | 'journal'
-  | 'grading'
-  | 'challenges'
-  | 'backup';
+export type NavTab = 'dashboard' | 'journal' | 'playbooks' | 'backup';
 
 // -------------------------------------------------------------
 // 1. DAILY SESSION LOCK ("START MY DAY" PRE-MARKET GATE)
@@ -187,12 +179,15 @@ export interface TradeAuditResult {
 export interface TradeRecord {
   id: string;
   dateTime: string; // YYYY-MM-DDTHH:mm
+  exitDateTime?: string; // Optional YYYY-MM-DDTHH:mm for hold duration
   market: string;
   session: TradingSession;
   direction: TradeDirection;
   entryPrice: number;
   stopLoss: number;
   takeProfit: number;
+  lotSize?: number;
+  commission?: number;
   plannedRR: number;
   realizedRR: number;
   riskPercent: number;

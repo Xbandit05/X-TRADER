@@ -127,6 +127,7 @@ export function generateMlReadyExecutedTradesCsv(trades: TradeRecord[]): string 
   const headers = [
     'trade_id',
     'datetime',
+    'exit_datetime',
     'date',
     'hour',
     'day_of_week',
@@ -138,6 +139,8 @@ export function generateMlReadyExecutedTradesCsv(trades: TradeRecord[]): string 
     'entry_price',
     'stop_loss',
     'take_profit',
+    'lot_size',
+    'commission',
     'planned_rr',
     'realized_rr',
     'r_capture_pct',
@@ -174,6 +177,7 @@ export function generateMlReadyExecutedTradesCsv(trades: TradeRecord[]): string 
     return [
       t.id,
       t.dateTime,
+      t.exitDateTime ?? '',
       datePart,
       hourPart,
       Number.isFinite(dow) ? dow : '',
@@ -185,6 +189,8 @@ export function generateMlReadyExecutedTradesCsv(trades: TradeRecord[]): string 
       t.entryPrice,
       t.stopLoss,
       t.takeProfit,
+      t.lotSize ?? '',
+      t.commission ?? '',
       t.plannedRR,
       t.realizedRR,
       t.audit.rCapturePct ?? '',

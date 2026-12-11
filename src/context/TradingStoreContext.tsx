@@ -73,6 +73,9 @@ interface TradingStoreContextValue {
     draft: Omit<TradeRecord, 'id' | 'audit' | 'createdAt' | 'updatedAt'>,
     existingId?: string
   ) => TradeRecord;
+  importTrades: (
+    drafts: Omit<TradeRecord, 'id' | 'audit' | 'createdAt' | 'updatedAt'>[]
+  ) => TradeRecord[];
   deleteTrade: (id: string) => void;
 
   // Backup Actions
@@ -441,6 +444,61 @@ export const TradingStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
     [trades, gradingConfig, dailySessionLogs]
   );
 
+  const importTrades = useCallback(
+    (
+      drafts: Omit<TradeRecord, 'id' | 'audit' | 'createdAt' | 'updatedAt'>[]
+    ): TradeRecord[] => {
+      if (drafts.length === 0) return [];
+      const now = new Date().toISOString();
+      const createdRecords: TradeRecord[] = [];
+      let workingPool = [...trades];
+
+      drafts.forEach((draft, idx) => {
+        const tradeId = `tr_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`;
+        const tradeDate = draft.dateTime.slice(0, 10);
+        const dayLog = dailySessionLogs.find((l) => l.date === tradeDate);
+        const safeNetPnl = draft.outcome === 'MISSED' ? 0 : draft.netPnl;
+
+        const audit = evaluateTradeStrictly(
+          {
+            tradeId,
+            dateTime: draft.dateTime,
+            riskPercent: draft.riskPercent,
+            plannedRR: draft.plannedRR,
+            realizedRR: draft.realizedRR,
+            playbookId: draft.playbookId,
+            outcome: draft.outcome,
+            netPnl: safeNetPnl,
+            checklistResponses: draft.checklistResponses,
+          },
+          workingPool,
+          gradingConfig,
+          dayLog
+        );
+
+        const rec: TradeRecord = {
+          ...draft,
+          netPnl: safeNetPnl,
+          id: tradeId,
+          audit,
+          createdAt: now,
+          updatedAt: now,
+        };
+        createdRecords.push(rec);
+        workingPool = [rec, ...workingPool];
+      });
+
+      setTrades((prev) => {
+        const next = [...createdRecords, ...prev];
+        storage.saveTrades(next);
+        return next;
+      });
+
+      return createdRecords;
+    },
+    [trades, gradingConfig, dailySessionLogs]
+  );
+
   const deleteTrade = useCallback((id: string) => {
     setTrades((prev) => {
       const target = prev.find((t) => t.id === id);
@@ -510,6 +568,7 @@ export const TradingStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
         updatePropChallenge,
         deletePropChallenge,
         saveTrade,
+        importTrades,
         deleteTrade,
         restoreFromBackup,
         resetAllData,

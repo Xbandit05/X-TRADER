@@ -15,15 +15,7 @@ import {
 } from '../../utils/storage.ts';
 
 export const ReportsBackupView: React.FC = () => {
-  const {
-    trades,
-    playbooks,
-    dailySessionLogs,
-    gradingConfig,
-    propChallenges,
-    restoreFromBackup,
-    resetAllData,
-  } = useTradingStore();
+  const { trades, playbooks, restoreFromBackup, resetAllData } = useTradingStore();
 
   const [statusMessage, setStatusMessage] = useState<{
     type: 'success' | 'error';
@@ -35,7 +27,6 @@ export const ReportsBackupView: React.FC = () => {
     () => trades.filter((t) => t.outcome !== 'MISSED').length,
     [trades]
   );
-  const missedCount = trades.length - executedCount;
 
   const downloadBlob = (content: string, filename: string, mimeType: string) => {
     const blob = new Blob([content], { type: mimeType });
@@ -52,10 +43,10 @@ export const ReportsBackupView: React.FC = () => {
   const handleExportCsv = () => {
     const csv = generateMlReadyExecutedTradesCsv(trades);
     const stamp = new Date().toISOString().slice(0, 10);
-    downloadBlob(csv, `icc_bandit_executed_trades_ml_${stamp}.csv`, 'text/csv;charset=utf-8;');
+    downloadBlob(csv, `icc_bandit_trades_${stamp}.csv`, 'text/csv;charset=utf-8;');
     setStatusMessage({
       type: 'success',
-      text: `Exported ${executedCount} executed trade rows to ML-ready CSV (Missed setups excluded).`,
+      text: `Exported ${executedCount} trades to CSV.`,
     });
   };
 
@@ -65,12 +56,12 @@ export const ReportsBackupView: React.FC = () => {
       const stamp = new Date().toISOString().slice(0, 10);
       downloadBlob(
         JSON.stringify(bundle, null, 2),
-        `icc_bandit_full_backup_${stamp}.json`,
+        `icc_bandit_backup_${stamp}.json`,
         'application/json'
       );
       setStatusMessage({
         type: 'success',
-        text: `Full offline JSON backup exported (${Object.keys(bundle.images).length} attached images included).`,
+        text: `Full backup exported (${Object.keys(bundle.images).length} attached screenshots included).`,
       });
     } catch (err) {
       setStatusMessage({
@@ -88,7 +79,7 @@ export const ReportsBackupView: React.FC = () => {
       await restoreFromBackup(text);
       setStatusMessage({
         type: 'success',
-        text: 'Workspace restored successfully from JSON backup.',
+        text: 'Journal restored successfully from backup.',
       });
     } catch (err) {
       setStatusMessage({
@@ -105,7 +96,7 @@ export const ReportsBackupView: React.FC = () => {
     setConfirmReset(false);
     setStatusMessage({
       type: 'success',
-      text: 'All local storage and IndexedDB images wiped back to blank slate.',
+      text: 'All local trades, playbooks, and screenshots cleared.',
     });
   };
 
@@ -128,51 +119,35 @@ export const ReportsBackupView: React.FC = () => {
         </div>
       )}
 
-      {/* Workspace Summary */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 font-mono">
-        <div className="rounded-xl border border-[#1E293B] bg-[#111827] p-4">
-          <div className="text-xs text-slate-400 font-sans">ICC Playbooks</div>
-          <div className="mt-1.5 text-xl font-bold text-slate-100 tabular-nums">
-            {playbooks.length} models
+      {/* Simple Workspace Summary */}
+      <div className="grid grid-cols-2 gap-4 font-mono">
+        <div className="rounded-xl border border-[#1E293B] bg-[#111827] p-5">
+          <div className="text-xs text-slate-400 font-sans">Logged Trades</div>
+          <div className="mt-1.5 text-2xl font-bold text-slate-100 tabular-nums">
+            {executedCount}
           </div>
         </div>
-        <div className="rounded-xl border border-[#1E293B] bg-[#111827] p-4">
-          <div className="text-xs text-slate-400 font-sans">Rules &amp; Tags</div>
-          <div className="mt-1.5 text-xl font-bold text-[#38BDF8] tabular-nums">
-            {gradingConfig.rules.length} rules · {gradingConfig.mistakeTags.length} tags
-          </div>
-        </div>
-        <div className="rounded-xl border border-[#1E293B] bg-[#111827] p-4">
-          <div className="text-xs text-slate-400 font-sans">Trade Logs</div>
-          <div className="mt-1.5 text-xl font-bold text-slate-100 tabular-nums">
-            {executedCount} exec · {missedCount} missed
-          </div>
-        </div>
-        <div className="rounded-xl border border-[#1E293B] bg-[#111827] p-4">
-          <div className="text-xs text-slate-400 font-sans">Sessions &amp; Prop</div>
-          <div className="mt-1.5 text-xl font-bold text-slate-100 tabular-nums">
-            {dailySessionLogs.length} days · {propChallenges.length} accts
+        <div className="rounded-xl border border-[#1E293B] bg-[#111827] p-5">
+          <div className="text-xs text-slate-400 font-sans">Playbooks</div>
+          <div className="mt-1.5 text-2xl font-bold text-[#38BDF8] tabular-nums">
+            {playbooks.length}
           </div>
         </div>
       </div>
 
-      {/* Export & Backup Cards */}
+      {/* Export & Backup */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* ML-Ready CSV Export */}
         <div className="rounded-xl border border-[#1E293B] bg-[#111827] p-6 flex flex-col justify-between space-y-5">
           <div className="space-y-2">
             <div className="flex items-center gap-2">
               <FileSpreadsheet size={18} className="text-[#10B981]" />
               <h2 className="text-base font-semibold text-slate-100">
-                Export Executed Trades to ML-Ready CSV
+                Export Trades to CSV (Excel / Google Colab)
               </h2>
             </div>
             <p className="text-xs leading-relaxed text-slate-400">
-              Exports only executed trades (excluding Missed Setups) with numeric ML columns (`outcome_num`, `direction_num`, `is_rule_violation`, `planned_rr`, `realized_rr`, `r_capture_pct`, `is_early_exit_leak`, `mistake_tags`, `weighted_score_pct`, `hour`, `day_of_week`) ready for Pandas &amp; Google Colab.
+              Download your trade history as a clean CSV spreadsheet ready for Excel, Pandas, or Google Colab analysis.
             </p>
-            <div className="p-3 rounded-lg border border-[#1E293B] bg-[#090D16] text-[11px] font-mono text-slate-400">
-              trade_id, datetime, hour, day_of_week, market, session, playbook_name, direction_num, planned_rr, realized_rr, r_capture_pct, is_early_exit_leak, outcome_num, net_pnl, grade, is_rule_violation, mistake_tags
-            </div>
           </div>
 
           <button
@@ -182,21 +157,20 @@ export const ReportsBackupView: React.FC = () => {
             className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg bg-[#10B981] hover:bg-emerald-400 text-[#090D16] text-xs font-semibold disabled:opacity-40 transition-colors"
           >
             <Download size={14} />
-            <span>Export Executed Trades CSV ({executedCount})</span>
+            <span>Export Trades CSV ({executedCount})</span>
           </button>
         </div>
 
-        {/* Full JSON Backup & Restore */}
         <div className="rounded-xl border border-[#1E293B] bg-[#111827] p-6 flex flex-col justify-between space-y-5">
           <div className="space-y-2">
             <div className="flex items-center gap-2">
               <FileJson size={18} className="text-[#38BDF8]" />
               <h2 className="text-base font-semibold text-slate-100">
-                Full Offline JSON Backup &amp; Restore
+                Offline JSON Backup &amp; Restore
               </h2>
             </div>
             <p className="text-xs leading-relaxed text-slate-400">
-              Bundles 100% of your local workspace—Daily Session Locks, ICC Playbooks, Cheat Sheet cards, checklist rules, mistake tags, numeric thresholds, prop challenges, custom pairs, trades (executed &amp; missed), and all IndexedDB images—into one `.json` archive.
+              Save or restore your entire journal—trades, playbooks, custom pairs, and chart screenshots—into one local `.json` file.
             </p>
           </div>
 
@@ -207,12 +181,12 @@ export const ReportsBackupView: React.FC = () => {
               className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-[#0EA5E9] hover:bg-[#38BDF8] text-[#090D16] text-xs font-semibold transition-colors"
             >
               <Download size={14} />
-              <span>Export Full JSON</span>
+              <span>Export Backup</span>
             </button>
 
             <label className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg border border-[#1E293B] bg-[#090D16] text-xs font-semibold text-slate-200 hover:border-[#0EA5E9]/60 cursor-pointer transition-colors">
               <Upload size={14} />
-              <span>Import JSON Backup</span>
+              <span>Restore Backup</span>
               <input
                 type="file"
                 accept=".json,application/json"
@@ -224,12 +198,12 @@ export const ReportsBackupView: React.FC = () => {
         </div>
       </div>
 
-      {/* Wipe Workspace */}
+      {/* Clear Data */}
       <div className="rounded-xl border border-red-500/30 bg-[#111827] p-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h3 className="text-sm font-semibold text-[#EF4444]">Reset Local Workspace</h3>
+          <h3 className="text-sm font-semibold text-[#EF4444]">Clear Local Data</h3>
           <p className="text-xs text-slate-400 mt-0.5">
-            Permanently erases all trades, playbooks, daily sessions, checklist rules, mistake tags, prop challenges, and stored screenshots back to an empty blank slate.
+            Permanently remove all saved trades, playbooks, and screenshots from this browser.
           </p>
         </div>
 
@@ -240,7 +214,7 @@ export const ReportsBackupView: React.FC = () => {
             className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-red-500/40 text-xs font-semibold text-[#EF4444] hover:bg-red-500/10"
           >
             <Trash2 size={14} />
-            <span>Wipe All Local Data</span>
+            <span>Clear All Data</span>
           </button>
         ) : (
           <div className="flex items-center gap-2">
@@ -256,7 +230,7 @@ export const ReportsBackupView: React.FC = () => {
               onClick={handleConfirmReset}
               className="px-4 py-2 rounded-lg bg-[#EF4444] text-white text-xs font-semibold"
             >
-              Confirm Permanent Wipe
+              Confirm Clear
             </button>
           </div>
         )}
